@@ -4,6 +4,8 @@ CLI modular em Python para criptoanálise estatística automática de cifras cl�
 
 Suporta **inglês (`en`)** e **português (`pt`)**, entrada via texto puro, **hex**, **base64** ou arquivo bruto (**raw bytes**), com detecção automática opcional (`--format auto`).
 
+![krypta demo](docs/demo.gif)
+
 ---
 
 ## Instalação
