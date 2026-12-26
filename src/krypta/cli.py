@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -16,11 +17,11 @@ from krypta.attacks.vigenere import crack_vigenere
 from krypta.attacks.xor import crack_repeating_key_xor
 from krypta.io_utils import InputFormat, load_bytes
 from krypta.scoring import Language
+from krypta.ui import render_home
 
 app = typer.Typer(
     name="krypta",
     help="CLI modular de criptoanálise estatística para cifras clássicas e CTFs.",
-    no_args_is_help=True,
 )
 console = Console()
 
@@ -31,8 +32,55 @@ def _version_callback(value: bool) -> None:
         raise typer.Exit()
 
 
-@app.callback()
+def _run_interactive_menu() -> None:
+    """Loop simples do menu inicial quando `krypta` é chamado sem argumentos em um TTY."""
+    while True:
+        choice = typer.prompt("Escolha uma opção [1/2/3/0]", default="0").strip()
+        if choice == "0":
+            return
+
+        if choice not in {"1", "2", "3"}:
+            console.print("[yellow]Opção inválida. Digite 1, 2, 3 ou 0.[/yellow]")
+            continue
+
+        raw_value = typer.prompt("Cole o texto cifrado (ou deixe vazio para usar --file)").strip()
+        file_path: Path | None = None
+        if not raw_value:
+            path_str = typer.prompt("Caminho do arquivo").strip()
+            file_path = Path(path_str)
+
+        fmt_str = typer.prompt("Formato [auto/text/hex/base64/raw]", default="auto").strip().lower()
+        try:
+            fmt = InputFormat(fmt_str)
+        except ValueError:
+            console.print(f"[red]Formato inválido: {fmt_str}[/red]")
+            continue
+
+        if choice == "1":
+            analyze(data=raw_value or None, file=file_path, input_format=fmt)
+        elif choice == "2":
+            lang_str = typer.prompt("Idioma [en/pt]", default="en").strip().lower()
+            xor_crack(
+                data=raw_value or None,
+                file=file_path,
+                input_format=fmt,
+                lang=Language(lang_str) if lang_str in {"en", "pt"} else Language.EN,
+            )
+        elif choice == "3":
+            lang_str = typer.prompt("Idioma [en/pt]", default="en").strip().lower()
+            vigenere_crack(
+                data=raw_value or None,
+                file=file_path,
+                input_format=fmt,
+                lang=Language(lang_str) if lang_str in {"en", "pt"} else Language.EN,
+            )
+
+        console.print()
+
+
+@app.callback(invoke_without_command=True)
 def main(
+    ctx: typer.Context,
     version: Annotated[
         bool,
         typer.Option(
@@ -45,6 +93,10 @@ def main(
     ] = False,
 ) -> None:
     """Ponto de entrada global."""
+    if ctx.invoked_subcommand is None:
+        render_home(console)
+        if sys.stdin.isatty():
+            _run_interactive_menu()
 
 
 @app.command()
