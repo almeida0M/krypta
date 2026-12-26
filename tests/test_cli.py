@@ -16,6 +16,14 @@ def test_version_option() -> None:
     assert __version__ in result.output
 
 
+def test_home_banner_and_menu() -> None:
+    result = runner.invoke(app, [])
+    assert result.exit_code == 0
+    assert "analyze" in result.output
+    assert "xor-crack" in result.output
+    assert "vigenere-crack" in result.output
+
+
 def test_analyze_cli_runs_on_hex() -> None:
     result = runner.invoke(app, ["analyze", "48656c6c6f", "--format", "hex"])
     assert result.exit_code == 0
